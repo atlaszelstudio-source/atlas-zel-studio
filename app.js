@@ -1,53 +1,192 @@
-const THEMES={
-"Obsidian Gold 2027":["#050c1c","#d9b36a","#2dd4bf"],"Noir Gold":["#070707","#d9b36a","#8a6d3b"],"Sapphire":["#04122e","#38bdf8","#2563eb"],
-"Emerald":["#03170f","#34d399","#d9b36a"],"Violet":["#150826","#a78bfa","#ec4899"],"Crimson":["#1c0508","#f87171","#d9b36a"],
-"Ocean Teal":["#03202a","#2dd4bf","#38bdf8"],"Sunset Amber":["#211106","#f59e0b","#ef4444"],"Rose Ivory":["#2a1118","#fda4af","#f3d99a"],
-"Royal Indigo":["#0b1030","#818cf8","#d9b36a"],"Magenta Pop":["#22051c","#e879f9","#38bdf8"],"Carbon Mono":["#0a0a0a","#e5e7eb","#9ca3af"],
-"Burgundy Wine":["#20060d","#fb7185","#d9b36a"],"Lime Cyber":["#0a1a05","#a3e635","#2dd4bf"],"Arctic Ice":["#eaf4fb","#0284c7","#2dd4bf"],
-"Peach Cream":["#fff3e6","#ea580c","#db2777"],"Aurora Night":["#050816","#34d399","#a78bfa"],"Desert Sand":["#f7ecd7","#b45309","#0f766e"],
-"Forest Moss":["#0c1a10","#84cc16","#d9b36a"],"Berry Sorbet":["#fff0f6","#db2777","#7c3aed"],"Graphite Copper":["#141414","#d97706","#e5e7eb"],
-"Navy Champagne":["#071022","#f3d99a","#7dd3fc"],"Mint Cream":["#ecfdf5","#059669","#d97706"],"Plum Noir":["#18051f","#c084fc","#f3d99a"]};
-const PRESETS=["Current Design Combo","Noir Luxury","Sapphire Neon Tech","Emerald Editorial","Violet Aurora","Crimson Bold","Arctic Minimal Light","Peach Friendly Light","Carbon Mono Tech","Sunset Retro","Royal Cinematic","Aurora Night Bento","Desert Editorial Light","Berry Pop Light","Forest Calm","Plum Duotone","Sky Studio Light","Graphite Sharp","Mint Cream Soft","Custom"];
-const $=id=>document.getElementById(id);
-const themeSel=$('c-theme'),presetSel=$('c-preset');
-Object.keys(THEMES).forEach(t=>themeSel.add(new Option(t)));
-PRESETS.forEach(t=>presetSel.add(new Option(t)));
-const sw=$('swatches');
-Object.entries(THEMES).slice(0,12).forEach(([name,[bg,a,b]])=>{
- const btn=document.createElement('button');btn.className='sw';btn.title=name;btn.setAttribute('aria-label',name);
- btn.style.background=`linear-gradient(135deg,${a},${b})`;btn.onclick=()=>{themeSel.value=name;apply()};sw.append(btn)});
-function state(){return{design:$('c-design').value,preset:presetSel.value,theme:themeSel.value,style:$('c-style').value,font:$('c-font').value,layout:$('c-layout').value,motion:$('c-motion').value}}
-function apply(save=true){const s=state(),[bg,a,b]=THEMES[s.theme]||THEMES["Obsidian Gold 2027"],r=document.documentElement.style;
- r.setProperty('--bg',bg);r.setProperty('--accent',a);r.setProperty('--accent2',b);
- document.body.classList.toggle('light',["Arctic Ice","Peach Cream","Desert Sand","Berry Sorbet","Mint Cream"].includes(s.theme));
- document.body.classList.toggle('compact',s.layout==='Compact'||s.layout==='Grid Dense');
- document.body.classList.toggle('spacious',s.layout==='Spacious');document.body.classList.toggle('wide',s.layout==='Wide');
- const fonts={"Marcellus":"Georgia,serif","Luxury Serif":"'Playfair Display',Georgia,serif","Editorial":"'Libre Baskerville',Georgia,serif","Modern":"system-ui,sans-serif","Friendly":"'Comic Sans MS',system-ui,sans-serif","Tech Mono":"ui-monospace,monospace","Elegant":"'Cormorant Garamond',Georgia,serif","Display Bold":"Impact,system-ui,sans-serif","Rounded":"'Arial Rounded MT Bold',system-ui,sans-serif","Classic":"'Times New Roman',serif"};
- r.setProperty('--font',fonts[s.font]||fonts.Marcellus);
- r.setProperty('--radius',s.style==='Sharp Luxury'?'6px':s.style==='Clay Soft'?'34px':'22px');
- if(save){localStorage.setItem('atlas-theme',JSON.stringify(s));
-  const u=new URL(location);Object.entries(s).forEach(([k,v])=>u.searchParams.set(k,v));history.replaceState(null,'',u)}}
-function load(s){if(!s)return;const map={design:'c-design',preset:'c-preset',theme:'c-theme',style:'c-style',font:'c-font',layout:'c-layout',motion:'c-motion'};
- Object.entries(map).forEach(([k,id])=>{if(s[k])$(id).value=s[k]});apply(false)}
-try{const q=Object.fromEntries(new URLSearchParams(location.search));
- load(Object.keys(q).length?q:JSON.parse(localStorage.getItem('atlas-theme')||'null'))}catch(e){}
-['c-design','c-preset','c-theme','c-style','c-font','c-layout','c-motion'].forEach(id=>$(id).addEventListener('change',()=>apply()));
-$('fab').onclick=()=>$('customizer').classList.toggle('open');
-$('close').onclick=()=>$('customizer').classList.remove('open');
-$('reset').onclick=()=>{load({design:'Studio Atlas',preset:'Current Design Combo',theme:'Obsidian Gold 2027',style:'Liquid Glass',font:'Marcellus',layout:'Cinematic',motion:'Calm Glow'});apply();toast('Theme reset')};
-$('surprise').onclick=()=>{const t=Object.keys(THEMES);themeSel.value=t[Math.floor(Math.random()*t.length)];apply();toast(themeSel.value)};
-$('export').onclick=()=>{const blob=new Blob([JSON.stringify(state(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='atlas-zel-theme.json';a.click()};
-$('import').onchange=async e=>{try{load(JSON.parse(await e.target.files[0].text()));apply();toast('Theme imported')}catch{toast('Invalid theme file')}};
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
-document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{await navigator.clipboard.writeText(b.dataset.copy);toast('Link copied')});
-$('dlqr').onclick=()=>{const svg=document.querySelector('.qr svg').outerHTML;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download='atlas-zel-gumroad-qr.svg';a.click()};
-// Calm 3D tilt (no blinking), disabled for touch / Motion Off / reduced motion
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-if(!reduced&&matchMedia('(pointer:fine)').matches){
- document.querySelectorAll('.tilt').forEach(el=>{
-  el.addEventListener('pointermove',e=>{if($('c-motion').value==='Motion Off')return;
-   const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
-   el.style.transform=`perspective(900px) rotateX(${-y*7}deg) rotateY(${x*9}deg) translateY(-3px)`});
-  el.addEventListener('pointerleave',()=>el.style.transform='')})}
-const words=['Every niche.','templates.','planners.','coloring books.','creator tools.'];let wi=0;
-if(!reduced)setInterval(()=>{wi=(wi+1)%words.length;$('rotator').textContent=words[wi]},3200);
+/* Atlas Zel Studio — central data, four designs, calm motion. */
+const DESIGNS = [
+  { id: "gumroad-default", name: "Gumroad Default", note: "White, black rules and Gumroad pink — the storefront look, plain and direct.", swatches: ["#ffffff", "#000000", "#ff90e8"] },
+  { id: "original", name: "Original Design", note: "The first Atlas look: deep navy, gold, centred and ceremonial.", swatches: ["#050c1c", "#d9b36a", "#2dd4bf"] },
+  { id: "studio-atlas", name: "Studio Atlas", note: "The studio default: warm paper, editorial type, navy and gold used sparingly.", swatches: ["#f6f1e7", "#101826", "#b08a3e"] },
+  { id: "original-atlas", name: "Original + Atlas Features", note: "Dark editorial pages with the full Atlas feature set and hairline detail.", swatches: ["#0a101d", "#ece5d3", "#c9a45c"] }
+];
+/* Retained colourings from the previous customizer (accent tints). */
+const THEMES = {
+  "Studio Gold": "#b08a3e", "Obsidian Gold": "#d9b36a", "Noir Gold": "#8a6d3b", "Sapphire": "#2f6fb2",
+  "Emerald": "#147d74", "Violet": "#7c5cff", "Crimson": "#a63a4a", "Ocean Teal": "#12808f",
+  "Sunset Amber": "#c47b1e", "Rose Ivory": "#b96a7c", "Royal Indigo": "#4a55a5", "Magenta Pop": "#b23a9e",
+  "Carbon Mono": "#5a5a5a", "Burgundy Wine": "#7e2f3e", "Arctic Ice": "#2b7fb8", "Peach Cream": "#c96a3a",
+  "Desert Sand": "#a97a3f", "Forest Moss": "#4c7a3f", "Berry Sorbet": "#a63a6e", "Graphite Copper": "#a86a4a",
+  "Navy Champagne": "#c9a45c", "Mint Cream": "#2e8f6e", "Plum Noir": "#7a4a8f", "Aurora Night": "#3aa79b"
+};
+const FONTS = {
+  "Editorial Serif": '"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif',
+  "Classic Serif": 'Georgia,"Times New Roman",serif',
+  "Modern Sans": '-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif',
+  "Book Serif": '"Book Antiqua",Palatino,Georgia,serif',
+  "Typewriter": '"Courier New",ui-monospace,monospace'
+};
+const LAYOUTS = ["Editorial", "Compact", "Spacious", "Wide"];
+const MOTIONS = ["Calm", "Off"];
+
+const $ = id => document.getElementById(id);
+const state = { design: "studio-atlas", theme: "Studio Gold", font: "Editorial Serif", layout: "Editorial", motion: "Calm" };
+
+function apply(save = true) {
+  document.body.dataset.design = state.design;
+  document.body.dataset.layout = state.layout.toLowerCase();
+  document.body.dataset.motion = state.motion.toLowerCase();
+  document.documentElement.style.setProperty("--accent", THEMES[state.theme] || THEMES["Studio Gold"]);
+  document.documentElement.style.setProperty("--gold", THEMES[state.theme] || THEMES["Studio Gold"]);
+  document.documentElement.style.setProperty("--serif", FONTS[state.font] || FONTS["Editorial Serif"]);
+  document.querySelectorAll(".design-card").forEach(c =>
+    c.setAttribute("aria-pressed", String(c.dataset.design === state.design)));
+  document.querySelectorAll(".design-card .current").forEach(el =>
+    el.textContent = el.closest(".design-card").dataset.design === state.design ? "Current design" : "");
+  [["themeChips", state.theme], ["fontChips", state.font], ["layoutChips", state.layout], ["motionChips", state.motion]]
+    .forEach(([id, val]) => document.querySelectorAll("#" + id + " .chip").forEach(ch =>
+      ch.setAttribute("aria-pressed", String(ch.textContent === val))));
+  const name = (DESIGNS.find(d => d.id === state.design) || {}).name || state.design;
+  $("panelStatus").textContent = name + " · " + state.theme;
+  if (save) {
+    try { localStorage.setItem("atlas-design", JSON.stringify(state)); } catch (e) {}
+    const u = new URL(location);
+    u.searchParams.set("design", state.design);
+    history.replaceState(null, "", u);
+  }
+}
+
+function designCard(d) {
+  const b = document.createElement("button");
+  b.className = "design-card"; b.dataset.design = d.id; b.setAttribute("aria-pressed", "false");
+  b.innerHTML = '<span class="swatch-row">' + d.swatches.map(c => '<i style="background:' + c + '"></i>').join("") +
+    "</span><strong>" + d.name + "</strong><small>" + d.note + '</small><span class="current"></span>';
+  b.addEventListener("click", () => { state.design = d.id; apply(); closePanel(); toast(d.name + " design applied"); });
+  return b;
+}
+DESIGNS.forEach(d => { $("inflowDesigns").append(designCard(d)); $("panelDesigns").append(designCard(d)); });
+
+function chips(id, values, key) {
+  values.forEach(v => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = v; b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => { state[key] = v; apply(); });
+    $(id).append(b);
+  });
+}
+chips("themeChips", Object.keys(THEMES), "theme");
+chips("fontChips", Object.keys(FONTS), "font");
+chips("layoutChips", LAYOUTS, "layout");
+chips("motionChips", MOTIONS, "motion");
+
+/* Panel: closes on selection (design cards above), scroll, outside click, Esc. */
+const panel = $("designPanel"), toggle = $("designToggle");
+function openPanel() { panel.hidden = false; toggle.setAttribute("aria-expanded", "true"); }
+function closePanel() { panel.hidden = true; toggle.setAttribute("aria-expanded", "false"); }
+toggle.addEventListener("click", () => panel.hidden ? openPanel() : closePanel());
+$("panelClose").addEventListener("click", closePanel);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) closePanel(); });
+document.addEventListener("click", e => {
+  if (!panel.hidden && !panel.contains(e.target) && e.target !== toggle) closePanel();
+});
+let scrollYAtOpen = 0;
+toggle.addEventListener("click", () => { scrollYAtOpen = window.scrollY; });
+window.addEventListener("scroll", () => {
+  if (!panel.hidden && Math.abs(window.scrollY - scrollYAtOpen) > 120) closePanel();
+}, { passive: true });
+
+$("resetDesign").addEventListener("click", () => {
+  Object.assign(state, { design: "studio-atlas", theme: "Studio Gold", font: "Editorial Serif", layout: "Editorial", motion: "Calm" });
+  apply(); closePanel(); toast("Reset to Studio Atlas");
+});
+$("surpriseDesign").addEventListener("click", () => {
+  const t = Object.keys(THEMES);
+  state.theme = t[Math.floor(Math.random() * t.length)];
+  state.design = DESIGNS[Math.floor(Math.random() * DESIGNS.length)].id;
+  apply(); toast("A different look — " + state.theme);
+});
+
+/* Restore saved / URL design (previous links keep working). */
+try {
+  const q = new URLSearchParams(location.search).get("design");
+  const saved = JSON.parse(localStorage.getItem("atlas-design") || "null");
+  if (saved) Object.assign(state, saved);
+  if (q && DESIGNS.some(d => d.id === q)) state.design = q;
+} catch (e) {}
+apply(false);
+
+/* Central data: brand-links.json + live-data.json, honest status. */
+const FALLBACK_LINKS = [
+  ["Instagram", "@atlas.zel.studio", "https://www.instagram.com/atlas.zel.studio/", "Product previews, design details and quiet behind-the-scenes notes from the studio.", "Follow on Instagram"],
+  ["Threads", "@atlas.zel.studio", "https://www.threads.net/@atlas.zel.studio", "Short studio notes, launch updates and creative conversation.", "Join the conversation"],
+  ["Facebook", "Atlas Zel Studio", "https://www.facebook.com/atlas.zel.studio/", "The official Page for announcements and new collections.", "Visit the Page"],
+  ["Pinterest", "atlaszelstudio", "https://www.pinterest.com/atlaszelstudio/", "Boards for planners, templates, coloring pages and calm design inspiration.", "Browse the boards"],
+  ["X", "@Atlaszel_studio", "https://x.com/Atlaszel_studio", "Build-in-public notes and short updates as collections take shape.", "Follow on X"],
+  ["YouTube", "@atlaszelstudio", "https://www.youtube.com/@atlaszelstudio", "Product walkthroughs and studio videos, published as collections launch.", "Watch on YouTube"],
+  ["Bluesky", "atlaszelstudio.bsky.social", "https://bsky.app/profile/atlaszelstudio.bsky.social", "A calmer corner for studio updates and design finds.", "Follow on Bluesky"],
+  ["Substack", "atlaszelstudio.substack.com", "https://atlaszelstudio.substack.com/", "Letters from the studio — new releases, free samples and honest progress.", "Read the letters"],
+  ["Reddit", "u/atlaszelstudio", "https://www.reddit.com/user/atlaszelstudio/", "Community posts and discussion around digital products and design.", "Visit the profile"],
+  ["Medium", "@atlaszelstudio", "https://medium.com/@atlaszelstudio", "Longer essays on building premium digital products.", "Read on Medium"],
+  ["Twitch", "atlaszelstudio", "https://www.twitch.tv/atlaszelstudio", "Occasional live design sessions and studio streams.", "Visit the channel"],
+  ["Mastodon", "@atlaszelstudio@mastodon.social", "https://mastodon.social/@atlaszelstudio", "Federated updates for the open-web audience.", "Follow on Mastodon"],
+  ["Tumblr", "atlaszelstudio", "https://www.tumblr.com/atlaszelstudio", "Visual notes, covers and collection moodboards.", "Visit the blog"],
+  ["Quora", "Atlas Zel Studio", "https://www.quora.com/profile/Atlas-Zel-Studio", "Answers on design, business and digital products.", "Read the answers"],
+  ["Snapchat", "atlaszelstudio", "https://www.snapchat.com/@atlaszelstudio", "Quick studio moments and first looks.", "Add on Snapchat"],
+  ["GitHub", "atlaszelstudio-source", "https://github.com/atlaszelstudio-source", "The public home of this website and open studio projects.", "View on GitHub"],
+  ["Email", "atlaszelstudio@gmail.com", "mailto:atlaszelstudio@gmail.com", "Questions, support and business enquiries — write to the studio directly.", "Write to us"]
+].map(([name, handle, url, bio, cta]) => ({ name, handle, url, bio, cta }));
+
+function renderLinks(links) {
+  $("linkList").innerHTML = links.map((l, i) =>
+    '<li><a class="link-row" href="' + l.url + '"' + (l.url.startsWith("http") ? ' target="_blank" rel="noopener"' : "") + ">" +
+    '<span class="row-num">' + String(i + 1).padStart(2, "0") + "</span>" +
+    '<span class="row-main"><strong>' + l.name + "</strong><small>" + l.bio + "</small></span>" +
+    '<span class="row-side">' + l.handle + '<span class="cta">' + l.cta + " →</span></span></a></li>").join("");
+}
+function renderCollection(items) {
+  $("collectionList").innerHTML = items.map((c, i) =>
+    '<li><div class="collection-row"><span class="row-num">' + String(i + 1).padStart(2, "0") + "</span>" +
+    '<span class="row-main"><strong>' + c.name + "</strong></span>" +
+    '<span class="row-side"><span class="state-tag">' + c.state + "</span></span></div></li>").join("");
+}
+function setStatus(kind, text, updated) {
+  $("liveDot").className = "live-dot" + (kind === "live" ? "" : " " + kind);
+  $("liveStatus").textContent = text;
+  if (updated) {
+    const d = new Date(updated);
+    $("lastUpdated").textContent = "Last updated " + d.toLocaleString("en-GB",
+      { timeZone: "Africa/Casablanca", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " (Africa/Casablanca)";
+  }
+}
+async function loadData() {
+  renderLinks(FALLBACK_LINKS);
+  try {
+    const [linksRes, liveRes] = await Promise.all([fetch("brand-links.json"), fetch("live-data.json")]);
+    if (!linksRes.ok || !liveRes.ok) throw new Error("data fetch failed");
+    const links = await linksRes.json(), live = await liveRes.json();
+    if (Array.isArray(links.links) && links.links.length) renderLinks(links.links);
+    if (Array.isArray(live.collections)) renderCollection(live.collections);
+    const ageDays = (Date.now() - new Date(live.lastUpdated).getTime()) / 86400000;
+    if (!navigator.onLine) setStatus("offline", "Offline — showing last saved studio data", live.lastUpdated);
+    else if (ageDays > 14) setStatus("stale", "Studio data may be stale", live.lastUpdated);
+    else setStatus("live", "Live studio data", live.lastUpdated);
+    if (live.productsPublished === 0) {
+      $("shopStatus").textContent = "Honest status: 0 products published yet. " + (live.statusNote || "") +
+        " No invented prices, sales or reviews.";
+    }
+  } catch (e) {
+    renderCollection([
+      "2027 Creator Life Planner", "Irregular-Income Budget Spreadsheet", "Notion Creator Content OS",
+      "Canva Social Template Kit", "Bold & Easy Cozy Coloring Book"
+    ].map(name => ({ name, state: "In preparation" })));
+    setStatus(navigator.onLine ? "stale" : "offline",
+      navigator.onLine ? "Showing saved studio data" : "Offline — showing saved studio data", null);
+  }
+}
+loadData();
+window.addEventListener("offline", () => setStatus("offline", "Offline — showing last saved studio data", null));
+window.addEventListener("online", loadData);
+
+function toast(m) {
+  const t = $("toast"); t.textContent = m; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2400);
+}
+document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(b.dataset.copy); toast("Link copied"); }
+  catch (e) { toast(b.dataset.copy); }
+}));
